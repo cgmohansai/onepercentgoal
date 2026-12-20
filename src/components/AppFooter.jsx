@@ -6,7 +6,6 @@ export function AppFooter({ year = 2026 }) {
     <footer className="app-main-footer">
       <div className="footer-left">
         <span>ONEPERCENTGOAL / {year}</span>
-        <span className="footer-motto">Life changes 1% at a time.</span>
       </div>
       
       <div className="footer-social-icons">

@@ -24,7 +24,7 @@ export function UrgencyConsole({ data, now = new Date() }) {
       <div className="urgency-main">
         {/* Left Column: Annual Progress Percentage */}
         <div className="urgency-col left">
-          <div className="urgency-system-status">SYS.ACTIVE // SPRINT #{String(data.sprint).padStart(2, '0')}</div>
+          <div className="urgency-system-status">SPRINT #{String(data.sprint).padStart(2, '0')}</div>
           <div className="live-num">
             <LiveYearNumber year={data.year} totalDays={data.total} />
             <em>%</em>
@@ -34,7 +34,7 @@ export function UrgencyConsole({ data, now = new Date() }) {
         
         {/* Right Column: Next Sprint Countdown Timer (Symmetric Styling) */}
         <div className="urgency-col right">
-          <div className="urgency-system-status">NEXT SPRINT // COUNTDOWN</div>
+          <div className="urgency-system-status">NEXT SPRINT IN</div>
           <div className="live-num countdown-live-num">
             <span className="time-unit"><span className="time-num">{String(daysLeft).padStart(2, '0')}</span><em>d</em></span>
             <i className="time-colon">:</i>

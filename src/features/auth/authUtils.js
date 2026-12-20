@@ -51,14 +51,23 @@ export function loadGoogleIdentityServices() {
       document.createElement('script')
     script.src = GIS_SCRIPT_URL
     script.async = true
-    script.onload = () =>
-      window.google?.accounts?.oauth2
-        ? resolve()
-        : reject(new Error('Google sign-in did not load'))
-    script.onerror = () => reject(new Error('Google sign-in could not be loaded'))
+    script.onload = () => {
+      if (window.google?.accounts?.oauth2) resolve()
+      else {
+        script.remove()
+        reject(new Error('Google sign-in did not load. Check your connection and try again.'))
+      }
+    }
+    script.onerror = () => {
+      script.remove()
+      reject(new Error('Google sign-in could not be loaded. Check your connection and try again.'))
+    }
     if (!script.parentNode) {
       document.head.appendChild(script)
     }
+  }).catch(error => {
+    gisLoadPromise = null
+    throw error
   })
   return gisLoadPromise
 }

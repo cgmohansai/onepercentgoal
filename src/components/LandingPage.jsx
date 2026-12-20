@@ -69,16 +69,12 @@ export function LandingPage({ onGetStarted, onSignIn, serverSprint }) {
         </div>
         <div className="aurora-content">
           <div className="aurora-text-group">
-            <p className="eyebrow motivational-eyebrow" style={{ color: '#fff', textShadow: '0 0 8px rgba(255,255,255,0.45)', margin: '0 0 6px' }}>
-              COMPOUND YOUR POTENTIAL
-            </p>
             <h1 className="h1-scalingSize">
-              <span>Make this</span>
-              <MorphText />
-              <span>count.</span>
+              <span className="hero-heading-intro">Make this</span>
+              <span className="hero-heading-finish"><MorphText /><span>count.</span></span>
             </h1>
-            <p className="billboard-subtitle" style={{ color: '#fff', opacity: 0.82, margin: '16px 0 0', maxWidth: '640px', fontSize: '16px', lineHeight: 1.55 }}>
-              One percent progress every single day compounding over the year. Build consistency, define short sprint targets, and witness a massive 37.78x increase in capability.
+            <p className="billboard-subtitle" style={{ color: '#fff', opacity: 0.82, margin: '16px 0 0', maxWidth: '640px', lineHeight: 1.55 }}>
+              Get 1% better every day. Set small goals, stay consistent, and see how far you can go.
             </p>
           </div>
           
@@ -121,11 +117,6 @@ export function LandingPage({ onGetStarted, onSignIn, serverSprint }) {
               <span className="eq-operator">=</span>
               <span className="eq-result color-lime">3.6 Days</span>
             </div>
-            <div className="compounding-eq-row math-compounding-rule">
-              <span className="eq-term font-instrument-italic" style={{ textTransform: 'none' }}>1.01<sup>365</sup></span>
-              <span className="eq-operator">≈</span>
-              <span className="eq-result color-lime">37.78x Yield</span>
-            </div>
           </div>
           <div className="compounding-actions-right">
             <p className="compounding-cta-text">
@@ -150,7 +141,7 @@ export function LandingPage({ onGetStarted, onSignIn, serverSprint }) {
               autoAnimate={false}
               onClick={onGetStarted}
             >
-              Join the System
+              Start Your Journey
             </SpecularButton>
           </div>
         </div>
@@ -162,20 +153,17 @@ export function LandingPage({ onGetStarted, onSignIn, serverSprint }) {
       {/* Landing Page Features Grid (Visualizing the experience) */}
       <section className="landing-features-grid">
         <article className="card landing-feature-card">
-          <p className="eyebrow">01 // TARGET DRIVEN</p>
-          <h3>3.6-Day Sprints</h3>
+          <h3>1. 3.6-Day Sprints</h3>
           <p className="feature-desc">Stop looking at overwhelming annual resolutions. Focus purely on what you can achieve in the next 86 hours. Repeat 100 times.</p>
         </article>
         
         <article className="card landing-feature-card">
-          <p className="eyebrow">02 // NO WASTE</p>
-          <h3>Automatic Rollovers</h3>
+          <h3>2. Automatic Rollovers</h3>
           <p className="feature-desc">Any incomplete directives automatically rollover to the next sprint boundary. Keep your record clear, learn, and adapt dynamically.</p>
         </article>
 
         <article className="card landing-feature-card">
-          <p className="eyebrow">03 // PROVE CONSISTENCY</p>
-          <h3>Compounding Analytics</h3>
+          <h3>3. Compounding Analytics</h3>
           <p className="feature-desc">Visualize your progress with live sub-second counters, historical timelines, and customizable profiles to showcase your consistency.</p>
         </article>
       </section>
@@ -188,10 +176,9 @@ export function LandingPage({ onGetStarted, onSignIn, serverSprint }) {
           </div>
           <span className="profile-brand-title">OnePercentGoal</span>
         </div>
-        <p className="landing-footer-slogan">1 SPRINT = 1% OF YEAR · 1 SPRINT = 3.6 DAYS</p>
         <p className="landing-footer-quote">Make every 1% count.</p>
         <SpecularButton
-          size="lg"
+          size="md"
           radius={9999}
           tint="#ffffff"
           tintOpacity={0}

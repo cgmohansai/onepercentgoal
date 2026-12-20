@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react'
+import React, { Suspense, useState, useEffect, useRef, useMemo, useCallback } from 'react'
 import { createRoot } from 'react-dom/client'
 import './styles.css'
 import { isNativeApp } from './reminders'
@@ -85,14 +85,13 @@ import {
 } from './utils/dateUtils'
 
 import { useEscapeKey } from './hooks/useEscapeKey'
+import { useAndroidOverscroll } from './hooks/useAndroidOverscroll'
 import AdaptiveLoader, { isMobileDevice } from './components/AdaptiveBootLoader'
 import SpotlightNavbar from './components/SpotlightNavbar'
 import ToastPopup from './components/ToastPopup'
 import LandingPage from './components/LandingPage'
 import OverviewPage from './components/OverviewPage'
-import WorkspacePage from './components/WorkspacePage'
-import PublicProfilePage from './components/PublicProfilePage'
-import PrivacyPolicyPage from './components/PrivacyPolicyPage'
+import { lazyWithStaleRetry } from './utils/lazyStaleRetry'
 import NotFoundPage from './components/NotFoundPage'
 import AuthScreen from './features/auth/components/AuthModal'
 import AuthTransitionOverlay from './features/auth/components/AuthTransitionOverlay'
@@ -104,7 +103,8 @@ import CompletedShareModal from './features/goals/components/CompletedShareModal
 import GoalDetailsModal from './features/goals/components/GoalDetailsModal'
 import DeleteGoalConfirmModal from './features/goals/components/DeleteGoalConfirmModal'
 import SyncStatusBadge from './components/SyncStatusBadge'
-import OnboardingModal, { hasSeenOnboarding, markOnboardingSeen } from './components/OnboardingModal'
+import OnboardingModal from './components/OnboardingModal'
+import { hasSeenOnboarding, markOnboardingSeen } from './utils/onboarding'
 import {
   enqueueSyncAction,
   setSyncStatus,
@@ -124,6 +124,10 @@ import ErrorBoundary from './components/ErrorBoundary'
 import { MOTIVATIONAL_QUOTES } from './constants/quotes'
 import { resetMorphIndex, pauseMorphTimer, resumeMorphTimer, startMorphTimer } from './components/MorphText'
 import { triggerSideCannons } from './utils/confetti'
+
+const WorkspacePage = lazyWithStaleRetry(() => import('./components/WorkspacePage'))
+const PublicProfilePage = lazyWithStaleRetry(() => import('./components/PublicProfilePage'))
+const PrivacyPolicyPage = lazyWithStaleRetry(() => import('./components/PrivacyPolicyPage'))
 
 if ('serviceWorker' in navigator) {
   const isCapacitorNative = () => Boolean(
@@ -150,6 +154,7 @@ if ('serviceWorker' in navigator) {
 }
 
 function App() {
+  useAndroidOverscroll()
   const [now, setNow] = useState(getISTDate())
   const [active, setActive] = useState('Overview')
   const [quoteIndices, setQuoteIndices] = useState([0, 1])
@@ -492,6 +497,14 @@ function App() {
   const [authError, setAuthError] = useState('')
   const [showAuthModal, setShowAuthModal] = useState(false)
   const [showOnboarding, setShowOnboarding] = useState(false)
+
+  // Resume a first-run guide even if the account was created in an earlier
+  // session or profile setup was interrupted before the guide could start.
+  useEffect(() => {
+    if (authReady && currentUser?.id && !hasSeenOnboarding(currentUser.id)) {
+      setShowOnboarding(true)
+    }
+  }, [authReady, currentUser?.id])
   const [toastMsg, setToastMsg] = useState('')
   const [toastNoTick, setToastNoTick] = useState(false)
   const toastTimeoutRef = useRef(null)
@@ -964,18 +977,8 @@ function App() {
       flushSyncQueue(sessionToken)
     }
 
-    // Re-sync immediately on mount / refresh / reopen when already logged in,
-    // so a page reload with a stored session pulls the latest server state
-    // into every view at once without showing stale TASK OVERVIEW counts.
-    // requestAnimationFrame + setTimeout(0) fires before first paint completes.
-    try {
-      if (typeof requestAnimationFrame === 'function') {
-        requestAnimationFrame(() => triggerSilentSync())
-      }
-    } catch {}
-    const immediateTimer = setTimeout(() => triggerSilentSync(), 0)
-    triggerSilentSync()
-
+    // The initial sync below already fetches these datasets on login and
+    // launch. Avoid firing duplicate requests while that sync starts.
     const interval = setInterval(triggerSilentSync, 1000)
     window.addEventListener('focus', triggerSilentSync)
     window.addEventListener('pageshow', triggerSilentSync)
@@ -998,7 +1001,6 @@ function App() {
 
     return () => {
       clearInterval(interval)
-      clearTimeout(immediateTimer)
       window.removeEventListener('focus', triggerSilentSync)
       window.removeEventListener('pageshow', triggerSilentSync)
       window.removeEventListener('online', triggerSilentSync)
@@ -1205,64 +1207,9 @@ function App() {
         }
       } catch {}
 
-      // Fetch fresh goals, routines, notes and profile from the server while
-      // "Preparing your dashboard…" is showing. The overlay only lifts after
-      // ALL of them have settled, so Overview opens with every section
-      // already reflecting this exact moment — nothing fills in seconds later.
-      // Bounded preload: each request aborts after 8s so the overlay can
-      // never get stuck here — login always completes and the background
-      // sync effect picks up whatever is still missing.
-      setAuthStatus('Preparing your dashboard…')
-      setIsGoalsLoading(true)
-      setIsRotesLoading(true)
-      setIsNotesLoading(true)
-      const todayStr = getTodayYMD()
-      try {
-        const [dashResult, rotesResult, notesResult] = await Promise.allSettled([
-          fetchDashboard(result.token, { timeout: 8000 }),
-          fetchRotesApi(todayStr, result.token, { timeout: 8000 }),
-          fetchNotesApi({ includeDeleted: true, token: result.token, timeout: 8000 }),
-          refreshProfile(result.token, undefined, { timeout: 8000 }),
-        ])
-
-        if (dashResult.status === 'fulfilled' && dashResult.value) {
-          const dashData = dashResult.value
-          if (dashData.year) {
-            setServerSprint(dashData.year)
-            try { localStorage.setItem('opg.sprint.current', JSON.stringify(dashData.year)) } catch {}
-          }
-          const deletedIds = getDeletedGoalIds()
-          const freshGoals = (dashData.goals || [])
-            .filter(g => !deletedIds.has(String(g.id)))
-            .map(presentGoal)
-          updateGoalsAndSyncTimeline(freshGoals)
-        }
-
-        if (rotesResult.status === 'fulfilled' && rotesResult.value) {
-          const rotesData = rotesResult.value
-          if (rotesData && Array.isArray(rotesData.rotes)) {
-            const stored = getStoredRotes(todayStr)
-            const localRotes = stored?.rotes || []
-            const mergedRotes = mergeRotes(rotesData.rotes, localRotes)
-            handleRotesChanged({ ...rotesData, rotes: mergedRotes })
-          }
-        }
-
-        if (notesResult.status === 'fulfilled' && notesResult.value !== undefined) {
-          const server = notesResult.value
-          const serverList = Array.isArray(server) ? server : (server?.notes || [])
-          const uid = String(result.user?.id || '')
-          persistNotes(mergeNotes(serverList, getStoredNotes(uid)), uid)
-        }
-      } catch (loadErr) {
-        console.warn('Initial data load warning:', loadErr)
-      } finally {
-        setIsGoalsLoading(false)
-        setIsRotesLoading(false)
-        setIsNotesLoading(false)
-      }
-
-      setSyncStatus(SyncStatus.SYNCED)
+      // The post-login sync effect loads each section in the background.
+      // Let the user enter as soon as Google and the server verify the session.
+      setAuthLoading(false)
       showToast('Welcome to OnePercentGoal')
 
       // If launched from native app with auth_return, provide seamless transition
@@ -1376,7 +1323,13 @@ function App() {
       return
     }
     if (!window.google?.accounts?.oauth2) {
-      setAuthError('Google sign-in is still loading. Please try again.')
+      setAuthError('')
+      loadGoogleIdentityServices()
+        .then(() => {
+          setGisReady(true)
+          setAuthError('Google sign-in is ready. Please select Continue with Google.')
+        })
+        .catch(error => setAuthError(error.message || 'Google sign-in could not be loaded. Check your connection and try again.'))
       return
     }
     setAuthLoading(true)
@@ -1985,6 +1938,7 @@ function App() {
             onUpdateProfile={handleUpdateProfile}
             showToast={showToast}
             onLogout={logout}
+            onStartTour={() => setShowOnboarding(true)}
             onRotesChanged={handleRotesChanged}
             editModalOpen={editModalOpen}
             setEditModalOpen={setEditModalOpen}
@@ -2052,8 +2006,9 @@ function App() {
       </section>
 
       {toastMsg && <ToastPopup message={toastMsg} showTick={!toastNoTick} />}
-      {showOnboarding && (
+      {showOnboarding && !needsProfile && !authLoading && (
         <OnboardingModal
+          setActive={setActive}
           onClose={() => {
             try { markOnboardingSeen(currentUser?.id) } catch {}
             setShowOnboarding(false)
@@ -2071,6 +2026,8 @@ function App() {
 
 createRoot(document.getElementById('root')).render(
   <ErrorBoundary>
-    <App />
+    <Suspense fallback={<AdaptiveLoader text="Loading" />}>
+      <App />
+    </Suspense>
   </ErrorBoundary>
 )

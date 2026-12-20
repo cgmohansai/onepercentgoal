@@ -62,6 +62,7 @@ export function WorkspacePage({
   onUpdateProfile,
   showToast,
   onLogout,
+  onStartTour,
   onRotesChanged,
   editModalOpen,
   setEditModalOpen,
@@ -655,6 +656,9 @@ export function WorkspacePage({
 
             {/* Action Buttons */}
             <div className="profile-action-btns">
+              <button className="profile-edit-btn" onClick={onStartTour}>
+                <span>Take the tour</span>
+              </button>
               <button className="profile-edit-btn" onClick={() => setEditModalOpen(true)}>
                 <PencilSimple size={14} weight="bold" />
                 <span>Edit Profile</span>

@@ -77,9 +77,8 @@ export function OverviewPage({
               {greeting.toUpperCase()}, {userLabel.toUpperCase()}
             </p>
             <h1 className="h1-scalingSize">
-              <span>Make this</span>
-              <MorphText />
-              <span>count.</span>
+              <span className="hero-heading-intro">Make this</span>
+              <span className="hero-heading-finish"><MorphText /><span>count.</span></span>
             </h1>
           </div>
         
